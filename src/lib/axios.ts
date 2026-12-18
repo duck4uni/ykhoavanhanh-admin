@@ -15,7 +15,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL
 
 // ─── Auth routes to skip token handling ────────────────────────────────────
 
-const PUBLIC_AUTH_ROUTES = ["/auth/login", "/auth/genNewAccessToken", "/auth/register"];
+const PUBLIC_AUTH_ROUTES = ["/auth/login", "/auth/genNewAccessToken", "/auth/register", "/auth/delete-account"];
 
 const isPublicRoute = (url?: string): boolean => {
   if (!url) return false;
