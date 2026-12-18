@@ -20,7 +20,7 @@ import { AUTH_COOKIE_NAME } from '@/utils/authCookie';
  */
 
 /** Đường dẫn khách chưa đăng nhập được vào. */
-const PUBLIC_PREFIXES = ['/auth', '/policy'];
+const PUBLIC_PREFIXES = ['/auth', '/policy', '/delete-account'];
 
 function isPublic(pathname: string): boolean {
 	return PUBLIC_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
