@@ -10,7 +10,8 @@ import { Toggle } from "@/components/ui/Toggle";
 import { Badge } from "@/components/ui/Badge";
 import { LoadingSection } from "@/components/ui/Spinner";
 import { toast } from "@/components/ui/Toast";
-import { useUserById, useUpdateUser } from "@/api/userApi";
+import { useUserById } from "@/api/userApi";
+import { useUpdateInternalAccount } from "@/api/internalAccountsApi";
 import { useRolesList } from "@/api/rolesApi";
 import { useUserRolesList, useCreateUserRole, useDeleteUserRole } from "@/api/userRolesApi";
 import { PermissionGuard } from "@/components/auth/PermissionGuard";
@@ -37,7 +38,9 @@ export default function EditInternalAccountPage() {
     pageSize: 100,
   });
 
-  const updateUser = useUpdateUser({
+  // PUT /internal-accounts/{id} (admin-only) thay cho PUT /users/{id} — endpoint kia chỉ cho
+  // người dùng sửa chính mình nên admin sửa tài khoản khác luôn nhận 403.
+  const updateUser = useUpdateInternalAccount({
     onSuccess: () => {
       toast.success("Cập nhật thông tin thành công!");
       router.push(`/internal-accounts/${userId}`);
