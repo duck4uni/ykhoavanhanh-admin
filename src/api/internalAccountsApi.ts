@@ -89,6 +89,20 @@ async function updateInternalAccount({
   return res.data.responseData as ApiInternalAccount;
 }
 
+async function resetInternalAccountPassword({
+  id,
+  password,
+}: {
+  id: string;
+  password: string;
+}): Promise<void> {
+  // Backend từ chối mọi trường ngoài `password`, nên KHÔNG gửi kèm confirm_password ở đây.
+  const res = await apiPut(`/internal-accounts/${id}/password`, { password });
+  if (res.data.status === "fail") {
+    throw new Error(res.data.message || "Đặt lại mật khẩu thất bại");
+  }
+}
+
 // ─── Hooks ─────────────────────────────────────────────────────────────
 
 export function useCreateInternalAccount(options?: {
@@ -127,6 +141,24 @@ export function useUpdateInternalAccount(options?: {
       queryClient.invalidateQueries({ queryKey: userKeys.detail(id) });
       options?.onSuccess?.();
     },
+    onError: (error) => options?.onError?.(error),
+  });
+}
+
+/**
+ * Super admin đặt lại mật khẩu hộ một tài khoản (PUT /internal-accounts/{id}/password).
+ * Dùng khi người dùng không tự đặt được — ví dụ OTP không gửi được nên kẹt ở bước xác thực.
+ *
+ * KHÔNG invalidate query nào: mật khẩu không hiển thị ở đâu trên UI nên không có cache để làm mới.
+ * Backend huỷ toàn bộ phiên đăng nhập cũ của tài khoản đó sau khi đổi.
+ */
+export function useResetInternalAccountPassword(options?: {
+  onSuccess?: () => void;
+  onError?: (error: Error) => void;
+}) {
+  return useMutation({
+    mutationFn: resetInternalAccountPassword,
+    onSuccess: () => options?.onSuccess?.(),
     onError: (error) => options?.onError?.(error),
   });
 }

@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/Badge";
 import { LoadingSection } from "@/components/ui/Spinner";
 import { toast } from "@/components/ui/Toast";
 import { useUserById } from "@/api/userApi";
-import { useUpdateInternalAccount } from "@/api/internalAccountsApi";
+import { useUpdateInternalAccount, useResetInternalAccountPassword } from "@/api/internalAccountsApi";
 import { useRolesList } from "@/api/rolesApi";
 import { useUserRolesList, useCreateUserRole, useDeleteUserRole } from "@/api/userRolesApi";
 import { PermissionGuard } from "@/components/auth/PermissionGuard";
@@ -30,6 +30,9 @@ export default function EditInternalAccountPage() {
   });
 
   const [selectedRoleToAdd, setSelectedRoleToAdd] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+
+  const MIN_PASSWORD_LENGTH = 6;
 
   const { data: apiUser, isLoading: userLoading } = useUserById(userId);
   const { data: rolesData, isLoading: rolesLoading } = useRolesList({ pageSize: 100 });
@@ -47,6 +50,16 @@ export default function EditInternalAccountPage() {
     },
     onError: (error) => {
       toast.error(error.message || "Cập nhật thất bại");
+    },
+  });
+
+  const resetPassword = useResetInternalAccountPassword({
+    onSuccess: () => {
+      setNewPassword("");
+      toast.success("Đã đặt lại mật khẩu. Các phiên đăng nhập cũ của tài khoản này đã bị huỷ.");
+    },
+    onError: (error) => {
+      toast.error(error.message || "Đặt lại mật khẩu thất bại");
     },
   });
 
@@ -249,6 +262,42 @@ export default function EditInternalAccountPage() {
               </PermissionGuard>
             </CardContent>
           </Card>
+
+          <PermissionGuard superAdminOnly>
+            <Card>
+              <CardHeader>
+                <CardTitle>Đặt lại mật khẩu</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-sm text-gray-500">
+                  Đặt mật khẩu mới cho tài khoản này mà không cần mã OTP. Mọi phiên đăng nhập cũ của
+                  họ sẽ bị huỷ, lần sau phải đăng nhập lại bằng mật khẩu mới.
+                </p>
+                <div className="flex items-end gap-3">
+                  <div className="flex-1">
+                    <Input
+                      label="Mật khẩu mới"
+                      type="password"
+                      autoComplete="new-password"
+                      placeholder={`Tối thiểu ${MIN_PASSWORD_LENGTH} ký tự`}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                    />
+                  </div>
+                  {/* type="button": cả trang nằm trong <form onSubmit={handleSubmit}> nên nút không
+                      khai báo type sẽ mặc định là submit và vô tình lưu luôn phần thông tin tài khoản. */}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => resetPassword.mutate({ id: userId, password: newPassword })}
+                    disabled={newPassword.length < MIN_PASSWORD_LENGTH || resetPassword.isPending}
+                  >
+                    {resetPassword.isPending ? "Đang đặt lại..." : "Đặt lại mật khẩu"}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </PermissionGuard>
         </div>
 
         <div className="space-y-4">
