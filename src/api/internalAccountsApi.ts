@@ -3,8 +3,9 @@
  * Base path: /api/v1.0/internal-accounts
  */
 
-import { apiPost } from "@/lib/axios";
+import { apiPost, apiPut } from "@/lib/axios";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { userKeys } from "./userApi";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -41,6 +42,18 @@ export interface CreateInternalAccountPayload {
   role_id: string;
 }
 
+/**
+ * Backend (PUT /internal-accounts/{id}) chỉ nhận đúng 4 trường này và trả 400 kèm tên trường nếu
+ * gửi thừa. Mật khẩu và vai trò KHÔNG đổi ở đây: mật khẩu đi luồng riêng, vai trò ghi qua
+ * user-roles (useCreateUserRole / useDeleteUserRole).
+ */
+export interface UpdateInternalAccountPayload {
+  full_name?: string;
+  email?: string;
+  phone?: string;
+  is_active?: boolean;
+}
+
 // ─── Query Keys ────────────────────────────────────────────────────────────────
 
 const internalAccountsBase = ["internal-accounts"] as const;
@@ -62,6 +75,20 @@ async function createInternalAccount(
   throw new Error(res.data.message || "Tạo tài khoản nội bộ thất bại");
 }
 
+async function updateInternalAccount({
+  id,
+  payload,
+}: {
+  id: string;
+  payload: UpdateInternalAccountPayload;
+}): Promise<ApiInternalAccount> {
+  const res = await apiPut<ApiInternalAccount>(`/internal-accounts/${id}`, payload);
+  if (res.data.status === "fail") {
+    throw new Error(res.data.message || "Cập nhật tài khoản nội bộ thất bại");
+  }
+  return res.data.responseData as ApiInternalAccount;
+}
+
 // ─── Hooks ─────────────────────────────────────────────────────────────
 
 export function useCreateInternalAccount(options?: {
@@ -73,6 +100,31 @@ export function useCreateInternalAccount(options?: {
     mutationFn: createInternalAccount,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: internalAccountKeys.all });
+      options?.onSuccess?.();
+    },
+    onError: (error) => options?.onError?.(error),
+  });
+}
+
+/**
+ * Thay cho useUpdateUser ở màn sửa tài khoản nội bộ: PUT /users/{id} chỉ cho sửa CHÍNH MÌNH
+ * (chặn cứng targetUserId !== userId, không có nhánh admin) nên admin sửa người khác luôn nhận 403.
+ *
+ * Giữ nguyên chữ ký { id, payload } của useUpdateUser để chỗ gọi .mutate() không phải sửa gì.
+ * Vẫn invalidate userKeys vì màn này đọc dữ liệu qua useUserById (GET /users/{id} — endpoint đó
+ * CÓ nhánh admin nên không cần đổi).
+ */
+export function useUpdateInternalAccount(options?: {
+  onSuccess?: () => void;
+  onError?: (error: Error) => void;
+}) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updateInternalAccount,
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: internalAccountKeys.all });
+      queryClient.invalidateQueries({ queryKey: userKeys.all });
+      queryClient.invalidateQueries({ queryKey: userKeys.detail(id) });
       options?.onSuccess?.();
     },
     onError: (error) => options?.onError?.(error),
