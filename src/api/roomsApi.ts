@@ -156,6 +156,12 @@ export interface AssignRoomSpecialtiesResult {
 
 const baseKey = "rooms";
 
+export interface RoomSyncFromHisResult {
+  message: string;
+  inserted: number;
+  skipped: number;
+}
+
 export const roomsKeys = {
   all: [baseKey] as const,
   list: (params?: RoomListParams) =>
@@ -253,6 +259,26 @@ export const roomsService = {
     if (res.data.status === "fail") {
       throw new Error(res.data.message || "Xóa phòng khám thất bại");
     }
+  },
+
+  /**
+   * POST /rooms/sync — kéo danh sách phòng khám từ HIS về.
+   * Backend CHỈ INSERT phòng có cặp (exam_area_id, room_id) chưa tồn tại; phòng đã có
+   * (kể cả đã xoá mềm) bị bỏ qua, không ghi đè — nên thao tác này không phá dữ liệu đã
+   * chỉnh tay, gọi lại nhiều lần cũng an toàn.
+   */
+  syncFromHis: async (idbv?: string): Promise<RoomSyncFromHisResult> => {
+    const res = await apiPost<{ inserted?: number; skipped?: number }>("/rooms/sync", undefined, {
+      params: idbv ? { idbv } : undefined,
+    });
+    if (res.data.status === "success") {
+      return {
+        message: res.data.message || "Đồng bộ phòng khám từ HIS thành công",
+        inserted: res.data.responseData?.inserted ?? 0,
+        skipped: res.data.responseData?.skipped ?? 0,
+      };
+    }
+    throw new Error(res.data.message || "Đồng bộ phòng khám từ HIS thất bại");
   },
 };
 
@@ -408,6 +434,25 @@ export const roomsHooks = {
       onSuccess: (data, variables, context, mutation) => {
         queryClient.invalidateQueries({ queryKey: roomsKeys.all });
         queryClient.invalidateQueries({ queryKey: roomsKeys.detail(variables.id) });
+        onSuccess?.(data, variables, context, mutation);
+      },
+      onError: (error, variables, context, mutation) => {
+        onError?.(error, variables, context, mutation);
+      },
+      ...rest,
+    });
+  },
+
+  useSyncFromHis: (
+    options?: UseMutationOptions<RoomSyncFromHisResult, Error, string | void>
+  ) => {
+    const queryClient = useQueryClient();
+    const { onSuccess, onError, ...rest } = options ?? {};
+
+    return useMutation<RoomSyncFromHisResult, Error, string | void>({
+      mutationFn: (idbv) => roomsService.syncFromHis(idbv ?? undefined),
+      onSuccess: (data, variables, context, mutation) => {
+        queryClient.invalidateQueries({ queryKey: roomsKeys.all });
         onSuccess?.(data, variables, context, mutation);
       },
       onError: (error, variables, context, mutation) => {
