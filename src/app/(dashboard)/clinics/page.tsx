@@ -7,6 +7,7 @@ import { useClinicList } from "./hooks/useClinicList";
 import { ClinicStatsCards } from "./_components/ClinicStatsCards";
 import { ClinicFilters } from "./_components/ClinicFilters";
 import { ClinicTable } from "./_components/ClinicTable";
+import { ClinicSyncButton } from "./_components/ClinicSyncButton";
 
 export default function ClinicsPage() {
   const router = useRouter();
@@ -22,12 +23,15 @@ export default function ClinicsPage() {
             Quản lý danh sách phòng khám, khu khám và dịch vụ đã gán
           </p>
         </div>
-        <button
-          onClick={() => router.push("/clinics/new")}
-          className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-primary/90"
-        >
-          <Plus className="h-4 w-4" /> Thêm phòng khám
-        </button>
+        <div className="flex items-center gap-3">
+          <ClinicSyncButton />
+          <button
+            onClick={() => router.push("/clinics/new")}
+            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-primary/90"
+          >
+            <Plus className="h-4 w-4" /> Thêm phòng khám
+          </button>
+        </div>
       </div>
 
       <ClinicStatsCards stats={clinics.stats} />
