@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AlertCircle } from "lucide-react";
 import { Select } from "@/components/ui/Select";
 import { TablePagination } from "@/components/ui/TablePagination";
-import { districtsHooks, provincesHooks, wardsHooks, type HisWard } from "@/api/hisCatalogApi";
+import { provincesHooks, wardsHooks, type HisWard } from "@/api/hisCatalogApi";
 import { CatalogSyncButton } from "../_components/CatalogSyncButton";
 import type { SyncReviewColumn } from "../_components/SyncReviewModal";
 
@@ -17,11 +17,23 @@ const SYNC_COLUMNS: SyncReviewColumn<HisWard>[] = [
 
 const PAGE_SIZE = 10;
 
+/**
+ * Từ 01/07/2025 hành chính VN còn 2 cấp, bỏ cấp Quận/Huyện. HIS vẫn giữ cấu trúc cũ nhưng mỗi
+ * tỉnh chỉ có đúng MỘT quận mặc định, mã = "<mã tỉnh 3 số>00" và tên rỗng (BV xác nhận
+ * 25/12/2026; đã đối chiếu: đúng cả 35/35 tỉnh, vd 101 -> 10100).
+ *
+ * Nên màn này bỏ hẳn bước chọn quận/huyện — chọn tỉnh là đủ, mã quận tự suy ra. API
+ * /api/ward/ của HIS vẫn BẮT BUỘC có districtcode nên vẫn phải gửi, chỉ là người dùng
+ * không phải chọn nữa.
+ */
+const toDefaultDistrictCode = (provinceCode: string) => (provinceCode ? `${provinceCode}00` : "");
+
 export default function WardsPage() {
   const [provinceCode, setProvinceCode] = useState<string>("");
-  const [districtCode, setDistrictCode] = useState<string>("");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
+
+  const districtCode = toDefaultDistrictCode(provinceCode);
 
   const {
     data: provincesData,
@@ -36,26 +48,6 @@ export default function WardsPage() {
   );
   const provincesEmpty =
     !isLoadingProvinces && !isProvincesError && provinceOptions.length === 0;
-
-  const {
-    data: districtsData,
-    isLoading: isLoadingDistricts,
-    isError: isDistrictsListError,
-    error: districtsListError,
-  } = districtsHooks.useList(
-    { city: provinceCode, pageSize: 1000 },
-    { enabled: !!provinceCode }
-  );
-  const districtOptions = useMemo(
-    () =>
-      (districtsData?.rows ?? []).map((d) => ({
-        value: d.district_code,
-        label: d.district_name || d.district_code,
-      })),
-    [districtsData]
-  );
-  const districtsEmpty =
-    !!provinceCode && !isLoadingDistricts && !isDistrictsListError && districtOptions.length === 0;
 
   const { data, isLoading, isError, error } = wardsHooks.useList(
     { districtcode: districtCode, currentPage, pageSize },
@@ -75,7 +67,6 @@ export default function WardsPage() {
               disabled={isLoadingProvinces || provinceOptions.length === 0}
               onValueChange={(value) => {
                 setProvinceCode(value);
-                setDistrictCode("");
                 setCurrentPage(1);
               }}
             />
@@ -95,41 +86,13 @@ export default function WardsPage() {
               </p>
             )}
           </div>
-          <div className="flex-1">
-            <Select
-              label="Quận/Huyện"
-              placeholder={isLoadingDistricts ? "Đang tải..." : "Chọn quận/huyện"}
-              options={districtOptions}
-              value={districtCode}
-              disabled={!provinceCode || isLoadingDistricts || districtOptions.length === 0}
-              onValueChange={(value) => {
-                setDistrictCode(value);
-                setCurrentPage(1);
-              }}
-            />
-            {isDistrictsListError && (
-              <p className="mt-1 flex items-center gap-1 text-xs text-red-500">
-                <AlertCircle className="h-3.5 w-3.5" />
-                {districtsListError?.message || "Không thể tải danh sách quận/huyện"}
-              </p>
-            )}
-            {districtsEmpty && (
-              <p className="mt-1 text-xs text-gray-500">
-                Chưa có dữ liệu. Vào tab{" "}
-                <Link href="/his-catalogs/districts" className="text-primary-600 underline">
-                  Quận/Huyện
-                </Link>{" "}
-                và đồng bộ tỉnh này trước.
-              </p>
-            )}
-          </div>
         </div>
         <CatalogSyncButton
           hooks={wardsHooks}
           syncParams={{ districtcode: districtCode }}
           columns={SYNC_COLUMNS}
           disabled={!districtCode}
-          disabledReason="Chọn quận/huyện trước khi đồng bộ"
+          disabledReason="Chọn tỉnh/thành trước khi đồng bộ"
         />
       </div>
 

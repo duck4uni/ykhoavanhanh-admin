@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { href: "/his-catalogs/countries", label: "Quốc gia" },
   { href: "/his-catalogs/provinces", label: "Tỉnh/Thành" },
-  { href: "/his-catalogs/districts", label: "Quận/Huyện" },
+  // Không có tab Quận/Huyện — xem ghi chú ở AppSidebar.tsx. Route vẫn vào được bằng URL.
   { href: "/his-catalogs/wards", label: "Phường/Xã" },
   { href: "/his-catalogs/nations", label: "Dân tộc" },
   { href: "/his-catalogs/professions", label: "Nghề nghiệp" },
@@ -23,7 +23,7 @@ export default function HisCatalogsLayout({ children }: { children: React.ReactN
         <div>
           <h1 className="text-2xl font-bold text-foreground">Danh mục HIS</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Danh mục dùng chung đồng bộ từ HIS (Quốc gia, Tỉnh/Thành, Quận/Huyện, Phường/Xã, Dân tộc, Nghề nghiệp).
+            Danh mục dùng chung đồng bộ từ HIS (Quốc gia, Tỉnh/Thành, Phường/Xã, Dân tộc, Nghề nghiệp).
           </p>
         </div>
 
