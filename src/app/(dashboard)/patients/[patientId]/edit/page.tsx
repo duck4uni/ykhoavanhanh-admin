@@ -135,7 +135,12 @@ export default function EditPatientPage({ params }: { params: Promise<{ patientI
               <Input label="Số nhà" value={form.addressdetail} onChange={(e) => setForm({ ...form, addressdetail: e.target.value })} />
               <Input label="Đường/Thôn" value={form.addressstreet} onChange={(e) => setForm({ ...form, addressstreet: e.target.value })} />
               <Input label="Mã Phường/Xã" value={form.addressward} onChange={(e) => setForm({ ...form, addressward: e.target.value })} />
-              <Input label="Mã Quận/Huyện" value={form.addresscity} onChange={(e) => setForm({ ...form, addresscity: e.target.value })} />
+              {/*
+                Không có ô "Mã Quận/Huyện": từ 01/07/2025 hành chính VN còn 2 cấp. Giá trị
+                `form.addresscity` vẫn được giữ trong state và vẫn gửi trong payload — backend
+                (patientProvider.validateAndCanonicalizeAddress) tự suy lại từ mã phường/xã
+                và ghi đè, nên người dùng không cần nhập.
+              */}
               <Input label="Mã Tỉnh/Thành" value={form.addressprovince} onChange={(e) => setForm({ ...form, addressprovince: e.target.value })} />
             </CardContent>
           </Card>

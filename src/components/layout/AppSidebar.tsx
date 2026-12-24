@@ -150,7 +150,10 @@ const NAV_GROUPS: NavGroup[] = [
     children: [
       { name: "Quốc gia", href: "/his-catalogs/countries" },
       { name: "Tỉnh/Thành", href: "/his-catalogs/provinces" },
-      { name: "Quận/Huyện", href: "/his-catalogs/districts" },
+      // Quận/Huyện cố tình KHÔNG có trong menu: từ 01/07/2025 hành chính VN còn 2 cấp,
+      // HIS giữ mỗi tỉnh đúng 1 quận mặc định mã "<mã tỉnh>00" với tên rỗng — hiện lên chỉ
+      // gây rối. Trang /his-catalogs/districts vẫn tồn tại, vào bằng URL khi cần sync lại
+      // 35 dòng đó (chúng là khoá bắt buộc để lấy phường/xã và để validate địa chỉ bệnh nhân).
       { name: "Phường/Xã", href: "/his-catalogs/wards" },
       { name: "Dân tộc", href: "/his-catalogs/nations" },
       { name: "Nghề nghiệp", href: "/his-catalogs/professions" },
