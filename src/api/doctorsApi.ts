@@ -138,6 +138,12 @@ export interface DoctorSyncFromHisResult {
   rows?: HisDoctor[];
 }
 
+/** Kết quả bật/tạm ngưng hàng loạt — `affected` là số bác sĩ thực sự đổi trạng thái. */
+export interface DoctorBulkStatusResult {
+  message: string;
+  affected: number;
+}
+
 export interface DoctorSyncToHisResultRow {
   doctor_id: string;
   doctor_name: string;
@@ -292,6 +298,34 @@ export const doctorsService = {
     }
     throw new Error(res.data.message || "Đồng bộ lên HIS thất bại");
   },
+
+  /**
+   * PUT /doctors/activate-all — bật hiển thị TẤT CẢ bác sĩ đang tạm ngưng.
+   * Backend chỉ đổi INACTIVE -> ACTIVE và bỏ qua bác sĩ đã xoá mềm, nên gọi lại nhiều lần
+   * an toàn (lần sau trả affected = 0).
+   */
+  activateAll: async (): Promise<DoctorBulkStatusResult> => {
+    const res = await apiPut<{ affected?: number }>("/doctors/activate-all");
+    if (res.data.status === "success") {
+      return {
+        message: res.data.message || "Đã bật hiển thị tất cả bác sĩ",
+        affected: res.data.responseData?.affected ?? 0,
+      };
+    }
+    throw new Error(res.data.message || "Bật hiển thị hàng loạt thất bại");
+  },
+
+  /** PUT /doctors/deactivate-all — tạm ngưng TẤT CẢ bác sĩ đang hiển thị. */
+  deactivateAll: async (): Promise<DoctorBulkStatusResult> => {
+    const res = await apiPut<{ affected?: number }>("/doctors/deactivate-all");
+    if (res.data.status === "success") {
+      return {
+        message: res.data.message || "Đã tạm ngưng tất cả bác sĩ",
+        affected: res.data.responseData?.affected ?? 0,
+      };
+    }
+    throw new Error(res.data.message || "Tạm ngưng hàng loạt thất bại");
+  },
 };
 
 // ─── Query Keys ───────────────────────────────────────────────────────────
@@ -438,6 +472,28 @@ export const doctorsHooks = {
     const { onSuccess: userOnSuccess, onError: userOnError, ...rest } = options ?? {};
     return useMutation<DoctorSyncFromHisResult, Error, string | void>({
       mutationFn: (idbv) => doctorsService.syncFromHis(idbv ?? undefined),
+      onSuccess: (data, variables, context) => {
+        qc.invalidateQueries({ queryKey: doctorsKeys.all });
+        (userOnSuccess as unknown as undefined | ((d: typeof data, v: typeof variables, c: typeof context) => unknown))?.(data, variables, context);
+      },
+      onError: (error, variables, context) => {
+        (userOnError as unknown as undefined | ((e: typeof error, v: typeof variables, c: typeof context) => unknown))?.(error, variables, context);
+      },
+      ...rest,
+    });
+  },
+
+  /**
+   * Bật/tạm ngưng hiển thị TẤT CẢ bác sĩ. `activate` quyết định gọi endpoint nào —
+   * gộp vào một hook để component chỉ giữ một trạng thái isPending.
+   */
+  useBulkStatus: (
+    options?: UseMutationOptions<DoctorBulkStatusResult, Error, boolean>
+  ) => {
+    const qc = useQueryClient();
+    const { onSuccess: userOnSuccess, onError: userOnError, ...rest } = options ?? {};
+    return useMutation<DoctorBulkStatusResult, Error, boolean>({
+      mutationFn: (activate) => (activate ? doctorsService.activateAll() : doctorsService.deactivateAll()),
       onSuccess: (data, variables, context) => {
         qc.invalidateQueries({ queryKey: doctorsKeys.all });
         (userOnSuccess as unknown as undefined | ((d: typeof data, v: typeof variables, c: typeof context) => unknown))?.(data, variables, context);
